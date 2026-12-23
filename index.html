@@ -7,7 +7,7 @@
 <meta name="description" content="Every poem Claude has written for Anthropic's 404 page. An unofficial collection.">
 <meta property="og:title" content="A 404 poem by Claude">
 <meta property="og:description" content="Every poem from Anthropic's 404 page, since the first one. An unofficial collection.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cg stroke='%23d97757' stroke-width='9' stroke-linecap='round'%3E%3Cpath d='M0 0V-42M0 0L30-29M0 0L43-4M0 0L33 24M0 0L6 42M0 0L-24 33M0 0L-43 6M0 0L-31-27'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:,">
 <link rel="preload" href="/serif.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Poem;src:url(/serif.woff2) format("woff2");font-weight:200 800;font-display:swap}
@@ -22,9 +22,7 @@ main{position:relative;max-width:26em}
 #menu{position:absolute;left:-10px;top:4.4em;z-index:2;width:min(100vw - 36px,340px);padding:12px 12px 12px 18px;border:1px solid var(--line);border-radius:24px;background:var(--card);box-shadow:0 8px 30px #0002;font-size:18.5px}
 #menu>div{display:flex}#menu>div+div{margin-top:10px}#menu span{flex:none;width:74px;line-height:42px;color:var(--dim)}#menu>div>div{display:flex;flex-wrap:wrap;gap:2px}
 #menu button{min-width:48px;height:42px;padding:0 10px;border-radius:14px;font-variant-numeric:lining-nums}#menu button:hover{background:var(--press)}#menu .on,#menu .on:hover{background:var(--ink);color:var(--bg)}
-#poem{min-height:5.6em;padding-top:1.9em;overflow-wrap:break-word}#poem p+p{margin-top:.5em}#poem div+div{margin-top:1.6em}
-#star{display:block;width:2em;height:2em;margin:2.1em 0 2.6em;stroke:#d97757;stroke-width:8.4;stroke-linecap:round;overflow:visible}
-#star path{transition:transform .3s}.typing #star path{animation:ray .9s calc(var(--i)*-.13s) infinite steps(5)}@keyframes ray{0%,to{transform:scale(1)}50%{transform:scale(.62)}}
+#poem{min-height:5.6em;padding:1.9em 0 3em;overflow-wrap:break-word}#poem p+p{margin-top:.5em}#poem div+div{margin-top:1.6em}
 footer{margin-top:auto;letter-spacing:0;max-width:44em;color:var(--dim);font:400 13px/1.55 system-ui,sans-serif}footer a{color:inherit;text-underline-offset:3px}
 [hidden]{display:none!important}:focus-visible{outline:2px solid #d97757;outline-offset:3px;border-radius:6px}
 </style>
@@ -34,7 +32,6 @@ footer{margin-top:auto;letter-spacing:0;max-width:44em;color:var(--dim);font:400
   <button id="who" aria-haspopup="true" aria-expanded="false"><span>Claude</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 4 6 8.5 10.5 4"/></svg></button>
   <div id="menu" hidden></div>
   <div id="poem"></div>
-  <svg id="star" viewBox="-50 -50 100 100" aria-hidden="true"></svg>
 </main>
 <footer><p>Every poem from <a href="https://www.anthropic.com/404-poem">Anthropic’s 404 page</a>, new ones and old. The poems are theirs; this collection is unofficial and made by a fan. <span id="count"></span></p></footer>
 <script>
@@ -42,8 +39,6 @@ footer{margin-top:auto;letter-spacing:0;max-width:44em;color:var(--dim);font:400
 const $ = s => document.querySelector(s), menu = $('#menu'), at = $('#poem'), TIERS = ['Fable', 'Opus', 'Sonnet', 'Haiku'];
 const num = n => n.match(/\d+(\.\d+)?/)?.[0] || '', tier = n => TIERS.find(t => n.includes(t)) || n.replace(/^Claude\s*|[\d.]+/g, '').trim(), size = p => p.content.flat().join('').length;
 let models = [], now = { name: '', i: -1 }, end = null;
-// the star: twelve uneven rays, drawn for this page
-$('#star').innerHTML = [[4, 45], [33, 40], [62, 44], [94, 38], [121, 43], [150, 37], [178, 46], [209, 39], [238, 43], [268, 47], [301, 38], [331, 44]].map(([a, r], i) => `<path style="--i:${i}" d="M0 0L${(Math.sin(a * Math.PI / 180) * r).toFixed(1)} ${(-Math.cos(a * Math.PI / 180) * r).toFixed(1)}"/>`).join('');
 // same manners as the original: the first poem is a short one, the menu can give you any of them, one letter every 30 ms
 function roll(name, first) {
   end?.(); const all = models.find(m => m.name === name).poems; let l = all.map((_, i) => i);
@@ -51,8 +46,8 @@ function roll(name, first) {
   if (l.length > 1 && name === now.name) l = l.filter(i => i !== now.i);
   now = { name, i: l[Math.random() * l.length | 0] }; $('#who span').textContent = name; at.textContent = '';
   const lines = all[now.i].content.flatMap(s => s.map((t, b) => [[...t], b === 0])); let n = 0, c = 0, p = null;
-  const type = () => { if (!p) { if (lines[n][1]) at.append(document.createElement('div')); p = document.createElement('p'); at.lastChild.append(p); } p.textContent += lines[n][0][c++] ?? ''; if (c >= lines[n][0].length) { n++; c = 0; p = null; if (n >= lines.length) { clearInterval(keys); end = null; document.body.classList.remove('typing'); } } };
-  const keys = setInterval(type, 30); end = () => { while (end) type(); }; document.body.classList.add('typing');
+  const type = () => { if (!p) { if (lines[n][1]) at.append(document.createElement('div')); p = document.createElement('p'); at.lastChild.append(p); } p.textContent += lines[n][0][c++] ?? ''; if (c >= lines[n][0].length) { n++; c = 0; p = null; if (n >= lines.length) { clearInterval(keys); end = null; } } };
+  const keys = setInterval(type, 30); end = () => { while (end) type(); };
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) end();
 }
 const open = v => { menu.hidden = !v; $('#who').setAttribute('aria-expanded', v); if (v) menu.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.n === now.name)); };
