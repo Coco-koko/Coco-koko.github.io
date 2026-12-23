@@ -20,15 +20,15 @@ main{position:relative;max-width:26em}
 #who{display:inline-flex;align-items:center;gap:.55em;margin-top:.34em;padding:0 .14em .22em .18em;border-bottom:1px solid var(--ink)}
 #who svg{width:.5em;height:.5em;margin:.12em .1em 0 .1em;fill:none;stroke:currentColor;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
 #menu{position:absolute;left:-10px;top:4.4em;z-index:2;width:min(100vw - 36px,340px);padding:12px 12px 12px 18px;border:1px solid var(--line);border-radius:24px;background:var(--card);box-shadow:0 8px 30px #0002;font-size:18.5px}
-#menu>div{display:flex}#menu>div+div{margin-top:10px}#menu span{flex:none;width:74px;line-height:42px;color:var(--dim)}#menu>div>div{display:flex;flex-wrap:wrap;gap:2px}
+#menu>div{display:flex}#menu>div+div{margin-top:10px}#menu>div:last-child{margin-top:20px}#menu span{flex:none;width:74px;line-height:42px;color:var(--dim)}#menu>div>div{display:flex;flex-wrap:wrap;gap:2px}
 #menu button{min-width:48px;height:42px;padding:0 10px;border-radius:14px;font-variant-numeric:lining-nums}#menu button:hover{background:var(--press)}#menu .on,#menu .on:hover{background:var(--ink);color:var(--bg)}
-#poem{min-height:5.6em;padding:1.9em 0 3em;overflow-wrap:break-word}#poem p+p{margin-top:.5em}#poem div+div{margin-top:1.6em}
+#poem{min-height:5.6em;padding:1.9em 0 3em;overflow-wrap:break-word}#poem p+p{margin-top:.5em}#poem div+div{margin-top:1.6em}#poem section+section{margin-top:3.4em}#poem h2{font:400 .68em/1.3 Poem,Georgia,serif;letter-spacing:0;color:var(--dim);margin-bottom:.8em}#poem button{display:flex;align-items:center;gap:.4em;margin-top:3em;padding:.4em 0;font-size:.82em;color:var(--dim)}#poem button svg{width:.5em;height:.5em;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
 footer{margin-top:auto;letter-spacing:0;max-width:44em;color:var(--dim);font:400 13px/1.55 system-ui,sans-serif}footer a{color:inherit;text-underline-offset:3px}
 [hidden]{display:none!important}:focus-visible{outline:2px solid #d97757;outline-offset:3px;border-radius:6px}
 </style>
 <body>
 <main>
-  <p>A 404 poem by</p>
+  <p id="by">A 404 poem by</p>
   <button id="who" aria-haspopup="true" aria-expanded="false"><span>Claude</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 4 6 8.5 10.5 4"/></svg></button>
   <div id="menu" hidden></div>
   <div id="poem"></div>
@@ -44,21 +44,33 @@ function roll(name, first) {
   end?.(); const all = models.find(m => m.name === name).poems; let l = all.map((_, i) => i);
   if (first) { const s = l.filter(i => size(all[i]) <= 400); if (s.length) l = s; }
   if (l.length > 1 && name === now.name) l = l.filter(i => i !== now.i);
-  now = { name, i: l[Math.random() * l.length | 0] }; $('#who span').textContent = name; at.textContent = '';
+  now = { name, i: l[Math.random() * l.length | 0] }; $('#who span').textContent = name; $('#by').textContent = 'A 404 poem by'; at.textContent = '';
   const lines = all[now.i].content.flatMap(s => s.map((t, b) => [[...t], b === 0])); let n = 0, c = 0, p = null;
   const type = () => { if (!p) { if (lines[n][1]) at.append(document.createElement('div')); p = document.createElement('p'); at.lastChild.append(p); } p.textContent += lines[n][0][c++] ?? ''; if (c >= lines[n][0].length) { n++; c = 0; p = null; if (n >= lines.length) { clearInterval(keys); end = null; } } };
   const keys = setInterval(type, 30); end = () => { while (end) type(); };
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) end();
 }
-const open = v => { menu.hidden = !v; $('#who').setAttribute('aria-expanded', v); if (v) menu.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.n === now.name)); };
+// or no rolling at all: everything one model wrote, with the titles the original never shows
+let every = false; try { every = localStorage.getItem('show') === 'all'; } catch {}
+let order = [];
+function layOut(name) {
+  end?.(); now = { name, i: -1 }; const { poems } = models.find(m => m.name === name), make = (tag, text, to) => { const e = document.createElement(tag); if (text) e.textContent = text; to.append(e); return e; };
+  $('#who span').textContent = name; $('#by').textContent = poems.length > 1 ? '404 poems by' : 'A 404 poem by'; at.textContent = '';
+  for (const p of poems) { const s = make('section', '', at); if (p.title) make('h2', p.title, s); for (const st of p.content) { const d = make('div', '', s); for (const l of st) make('p', l, d); } }
+  const next = order[order.indexOf(name) + 1]; if (next) { const b = make('button', next, at); b.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 1.5 8.5 6 4 10.5"/></svg>'); b.onclick = () => { layOut(next); scrollTo(0, 0); }; }
+}
+const show = (name, first) => every ? layOut(name) : roll(name, first);
+const mark = () => menu.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.show ? (b.dataset.show === 'all') === every : b.dataset.n === now.name));
+const open = v => { menu.hidden = !v; $('#who').setAttribute('aria-expanded', v); if (v) mark(); };
 $('#who').onclick = () => open(menu.hidden); at.onclick = () => end?.();
 addEventListener('pointerdown', e => { if (!e.target.closest('#menu,#who')) open(false); }); addEventListener('keydown', e => { if (e.key === 'Escape') open(false); });
 fetch('/poems.json').then(r => r.json()).then(d => {
   models = d.models; const tiers = [...new Set([...TIERS, ...models.map(m => tier(m.name))])];
-  for (const t of tiers) { const l = models.filter(m => tier(m.name) === t).sort((a, b) => num(b.name) - num(a.name)); if (!l.length) continue; const r = document.createElement('div'), h = document.createElement('span'), g = document.createElement('div'); h.textContent = t; for (const m of l) { const b = document.createElement('button'); b.dataset.n = m.name; b.textContent = num(m.name); b.setAttribute('aria-label', m.name); b.onclick = () => { open(false); scrollTo(0, 0); roll(m.name); }; g.append(b); } r.append(h, g); menu.append(r); }
+  for (const t of tiers) { const l = models.filter(m => tier(m.name) === t).sort((a, b) => num(b.name) - num(a.name)); if (!l.length) continue; const r = document.createElement('div'), h = document.createElement('span'), g = document.createElement('div'); h.textContent = t; for (const m of l) { const b = document.createElement('button'); b.dataset.n = m.name; b.textContent = num(m.name); b.setAttribute('aria-label', m.name); b.onclick = () => { open(false); scrollTo(0, 0); show(m.name); }; g.append(b); order.push(m.name); } r.append(h, g); menu.append(r); }
+  { const r = document.createElement('div'), h = document.createElement('span'), g = document.createElement('div'); h.textContent = 'Show'; for (const [v, t] of [['one', 'Random'], ['all', 'All']]) { const b = document.createElement('button'); b.dataset.show = v; b.textContent = t; b.onclick = () => { every = v === 'all'; try { localStorage.setItem('show', v); } catch {} show(now.name); mark(); }; g.append(b); } r.append(h, g); menu.append(r); }
   const all = new Set(models.flatMap(m => m.poems.map(p => JSON.stringify(p.content)))).size;
   $('#count').textContent = `${all} poems so far.`;
-  roll((models.filter(m => tier(m.name) === 'Opus').sort((a, b) => num(b.name) - num(a.name))[0] || models[0]).name, true);
+  show((models.filter(m => tier(m.name) === 'Opus').sort((a, b) => num(b.name) - num(a.name))[0] || models[0]).name, true);
 }).catch(() => { at.textContent = 'Not even the poems could be found.'; });
 </script>
 </body>
